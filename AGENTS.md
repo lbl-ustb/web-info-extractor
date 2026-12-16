@@ -1,10 +1,10 @@
 # AGENTS.md
 
-本文件是本项目的 Agent 指令。开始修改代码前先阅读本文件，并遵守其中的范围、结构和验证要求。
+本文件是本项目的 Agent 指令。开始修改代码前先阅读本文件，并遵守其中的范围、结构、测试和质量要求。
 
 ## 项目目标
 
-开发一个简单的 Python 网页信息提取工具 `web-info-extractor`。输入一个网页 URL，输出：
+`web-info-extractor` 是一个 Python 命令行网页信息提取工具。输入一个网页 URL，输出：
 
 1. 网页 `<title>` 文本；缺少标题时返回空字符串。
 2. 页面中有效的 HTTP/HTTPS 超链接绝对 URL 列表。
@@ -19,43 +19,61 @@ Links: 2
 - https://example.com/about
 ```
 
-## 功能约束
-
-- 使用 `requests` 获取网页，使用 `beautifulsoup4` 解析 HTML，两者都必须参与真实业务流程。
-- 把 HTML 解析与 HTTP 请求分离，解析函数应可以不联网直接测试。
-- 相对链接使用页面 URL 转为绝对链接，只保留 `http` 和 `https`，忽略空链接和 `mailto:`、`javascript:` 等非 HTTP(S) 链接。
-- 按首次出现顺序去重，不改变其余顺序。
-- 请求必须设置超时；HTTP 错误、超时等请求失败要转换为清晰的异常或命令错误提示。
-- 没有有效链接是正常情况，返回空列表和数量 `0`。
-
-## 开发工具
-
-- Python 3.13，使用 `uv` 管理虚拟环境、运行时依赖、开发依赖和锁文件。
-- 运行时依赖固定为 `requests`、`beautifulsoup4`。
-- 测试使用 `pytest` 和 `pytest-cov`，代码质量使用 Ruff 与 pre-commit。
-- 不把 `.venv`、缓存、密钥或真实网站内容提交到仓库。
-
-## 计划中的代码组织
+## 当前项目结构
 
 ```text
 src/web_info_extractor/
-├── __init__.py       # 对外导出主要 API
-├── parser.py         # 纯 HTML 解析、链接规范化与去重
-├── extractor.py      # 网页获取类与提取流程
-└── cli.py            # 命令行入口与输出格式化
-tests/                # 离线自动化测试
+├── __init__.py       # 对外导出 PageInfo、parse_html、WebInfoExtractor、FetchError、main
+├── __main__.py       # 支持 python -m web_info_extractor
+├── parser.py         # parse_html：纯 HTML 解析、链接规范化、过滤与去重
+├── extractor.py      # WebInfoExtractor、FetchError：requests 获取网页并调用解析器
+└── cli.py            # argparse 参数、format_page 输出格式、退出码
+tests/
+├── test_parser.py    # 标题、相对链接、非 HTTP(S)、重复链接等解析测试
+├── test_extractor.py # FakeSession 离线模拟超时、连接错误、HTTP 错误和参数校验
+└── test_cli.py       # 输出格式、错误提示、退出码和模块入口测试
 ```
 
-- 公共函数和类使用类型注解，并写清返回值含义。
-- 函数保持单一职责，解析函数不执行网络请求。
-- 遵循 Ruff 默认格式，单行不超过 88 个字符。
-- 核心业务代码保持精简，目标约 100 行且原则上不超过 150 行（不计测试、配置、注释和空行）。
+## 功能与设计约束
+
+- 使用 `requests` 获取网页，使用 `beautifulsoup4` 解析 HTML，两个库都参与真实业务流程。
+- `parse_html(html, base_url)` 不执行网络请求，可在离线测试中直接调用。
+- `WebInfoExtractor.fetch` 必须设置超时并将请求失败转换为 `FetchError`；`extract` 组合获取与解析。
+- 链接用页面 URL 转为绝对地址，只保留具有 `http` 或 `https` 协议且包含主机的链接，按首次出现顺序去重。
+- 没有有效链接属于正常情况，返回空列表和数量 `0`。
+- 核心业务代码保持精简（语句数约 80，原则上不超过 150 行，不计测试、配置、注释与空行）。
+
+## 开发工具与依赖
+
+- Python 3.13，使用 `uv` 管理虚拟环境、依赖和锁文件 `uv.lock`。
+- 运行时依赖：`requests`、`beautifulsoup4`，必须通过 `uv add` 修改。
+- 开发依赖：`pytest`、`pytest-cov`、`Ruff`、`pre-commit`，放入 `[dependency-groups].dev`。
+- 不提交 `.venv`、`.coverage`、缓存、构建产物、密钥或真实网站内容。
+
+## 测试、覆盖率与质量命令
+
+修改后按顺序运行以下命令，并如实报告结果：
+
+```bash
+uv sync --locked --all-extras --dev
+uv run pytest --cov=web_info_extractor --cov-branch --cov-report=term-missing
+uv run ruff check .
+uv run ruff format --check .
+uv run pre-commit run --all-files
+```
+
+质量门槛：
+
+1. 自动化测试必须完全离线，通过 Fake、Stub、Mock 或依赖注入模拟 HTTP，不能访问真实网站。
+2. 自写业务代码语句覆盖率必须保持 **100%**，分支覆盖率必须至少 50%（当前为 100%）。
+3. 不得通过 `# pragma: no cover`、排除文件或配置等方式人为抬高覆盖率；未覆盖的分支需说明位置和原因。
+4. Ruff 使用 `line-length = 88`，lint 至少选择 `E4`、`E7`、`E9`、`F`。
+5. `.pre-commit-config.yaml` 使用 `ruff-check` 和 `ruff-format`；已通过 `uv run pre-commit install` 安装 Git Hook，提交前应正常执行。
 
 ## 对 Coding Agent 的要求
 
-1. 先阅读现有项目结构，再做最小且完整的修改；不要加入未被要求的功能或框架。
-2. 新增依赖只使用 uv 命令，并同步更新 `pyproject.toml` 和 `uv.lock`；不要手工编辑锁文件。
-3. 测试必须离线运行，通过 Fake、Stub 或 Mock 模拟 `requests`，不得访问真实网站。
-4. 不要通过 `# pragma: no cover` 或排除配置掩盖未测试代码。
-5. 完成后运行相关测试和质量检查，如实报告失败与未验证事项；不得编造命令输出。
-6. 未经明确要求不要推送到远程、创建 PR 或改写已有 Git 历史。
+1. 先阅读现有模块、测试和 `uv.lock`，再做最小且完整的修改，不添加未被要求的功能或框架。
+2. 变更行为时同步添加或更新测试，保持所有断言检查真实结果或预期异常。
+3. 只使用 uv 管理依赖；不要手工编辑 `uv.lock`，不要通过关闭检查或删除测试来让命令通过。
+4. 完成后运行上述测试、Ruff 和 pre-commit，区分已实际验证的结果与未验证事项，不得编造输出。
+5. 保持提交说明准确概括阶段修改；未经明确要求不要改写已有历史或强行推送。
