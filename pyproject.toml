@@ -7,6 +7,18 @@ authors = [
     { name = "lbl-ustb", email = "200604305+lbl-ustb@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["web", "scraper", "html", "beautifulsoup", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Markup :: HTML",
+    "Topic :: Utilities",
+]
 dependencies = [
     "beautifulsoup4>=4.15.0",
     "requests>=2.34.2",
@@ -14,6 +26,11 @@ dependencies = [
 
 [project.scripts]
 web-info-extractor = "web_info_extractor:main"
+
+[project.urls]
+Homepage = "https://github.com/lbl-ustb/web-info-extractor"
+Repository = "https://github.com/lbl-ustb/web-info-extractor"
+Issues = "https://github.com/lbl-ustb/web-info-extractor/issues"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
