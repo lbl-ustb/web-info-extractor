@@ -34,7 +34,9 @@ def test_missing_title_returns_empty_string() -> None:
 
 
 def test_no_links_returns_empty_list() -> None:
-    page = parse_html("<html><head><title>Empty</title></head></html>", "https://x.test")
+    page = parse_html(
+        "<html><head><title>Empty</title></head></html>", "https://x.test"
+    )
 
     assert page.title == "Empty"
     assert page.links == []

@@ -26,9 +26,7 @@ def test_format_page_with_links() -> None:
     page = PageInfo("Example", ["https://example.com/a", "https://example.com/b"])
 
     assert format_page(page) == (
-        "Title: Example\nLinks: 2\n"
-        "- https://example.com/a\n"
-        "- https://example.com/b"
+        "Title: Example\nLinks: 2\n- https://example.com/a\n- https://example.com/b"
     )
 
 
